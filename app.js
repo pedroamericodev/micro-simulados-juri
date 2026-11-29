@@ -139,7 +139,7 @@
     const r = compute(st), model = M[st.m];
     const head = `
       <div class="card">
-        <div class="row" style="justify-content:space-between"><div><h1>${r.right}/${r.rows.length} · ${r.pct}%</h1><p class="sub">${esc(grade(r.pct))}</p></div>
+        <div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="big">${r.right}/${r.rows.length} · ${r.pct}%</div><p class="sub">${esc(grade(r.pct))}</p></div>
         <span class="pill">${esc(model.name)} · ${model.level}/10</span></div>
         ${st.n ? `<p class="dim">Participante: ${esc(st.n)}</p>` : ""}
         <div class="grid g4m g4" style="margin-top:12px">
@@ -149,8 +149,8 @@
           <div class="stat"><b>${fmt(r.totalMs)}</b><span>tempo total · média ${secs(r.avgMs)}</span></div>
         </div>
       </div>
-      <div class="card">
-        <h3>Integridade da sessão</h3>
+      <div class="card integrity">
+        <h3>Integridade, separada da nota</h3>
         <p class="dim">Indicadores separados da nota. Perda de foco não comprova fraude: o navegador só informa que a página deixou de estar em primeiro plano.</p>
         <div class="grid g2"><div class="stat"><b>${r.losses}</b><span>perdas de foco</span></div><div class="stat"><b>${secs(r.awayMs)}</b><span>tempo fora da prova</span></div></div>
         ${integrity ? `<h3 style="margin-top:14px">Timeline</h3>${timeline(st)}` : ""}
@@ -160,8 +160,8 @@
         <div class="row" style="justify-content:space-between"><h3>Questão ${i + 1} · ${esc(q.topic)}</h3>
           <span class="pill ${right ? "ok" : blank ? "" : "bad"}">${right ? "Acertou" : blank ? (a.expired ? "Expirou" : "Em branco") : "Errou"} · ${secs(a.t)}</span></div>
         <p>${esc(q.stem)}</p>
-        <div class="ans">Sua resposta: ${blank ? "nenhuma" : `<b>${LETTERS[a.c]}</b>) ${esc(q.options[a.c])}`}</div>
-        <div class="ans">Correta: <b>${LETTERS[q.correct]}</b>) ${esc(q.options[q.correct])}</div>
+        <div class="ans ${right ? "right" : blank ? "" : "mine-bad"}">Sua resposta: ${blank ? "nenhuma" : `<b>${LETTERS[a.c]}</b>) ${esc(q.options[a.c])}`}</div>
+        ${right ? "" : `<div class="ans right">Correta: <b>${LETTERS[q.correct]}</b>) ${esc(q.options[q.correct])}</div>`}
         ${full ? `
           <h3 style="margin-top:14px">Por que essa é a resposta</h3><p class="sub">${esc(q.explanation)}</p>
           <h3>Fluxograma do raciocínio</h3>${flowHtml(q.flow)}
@@ -305,12 +305,12 @@
         <div class="row"><span class="focusdot ${losses ? "on" : ""}" title="Perdas de foco registradas">Foco: ${losses}</span>
         <button class="ghost" data-act="mute">${isMuted() ? "Som: off" : "Som: on"}</button></div>
       </div>
-      <div class="bar"><i style="width:${(st.idx / qs.length) * 100}%"></i></div>
-      <div class="row" style="justify-content:space-between;margin-top:16px"><div class="timer" id="tm">--:--</div><span class="pill">${esc(q.topic)}</span></div>
-      <div class="bar" style="margin-top:8px"><i id="tb" style="width:100%"></i></div>
+      <div class="segs">${qs.map((_, i) => `<i class="${i < st.idx ? "done" : i === st.idx ? "cur" : ""}"></i>`).join("")}</div>
+      <div class="row" style="justify-content:space-between;align-items:flex-end;margin-top:24px"><div><div class="tlabel">Tempo da questão</div><div class="timer" id="tm">--:--</div></div><span class="pill">${esc(q.topic)}</span></div>
+      <div class="bar" style="margin-top:12px;height:2px"><i id="tb" style="width:100%"></i></div>
       <p class="stem">${esc(q.stem)}</p>
       <div>${q.options.map((o, i) => `<button class="opt" data-act="pick" data-i="${i}"><span class="k">${LETTERS[i]}</span><span>${esc(o)}</span></button>`).join("")}</div>
-      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="primary" id="confirm" data-act="confirm" disabled>Confirmar resposta</button></div>`;
+      <div class="row" style="justify-content:space-between;margin-top:12px"><span class="dim">Sem volta: ao confirmar, a próxima questão abre na hora.</span><button class="primary" style="height:44px;padding:0 20px" id="confirm" data-act="confirm" disabled>Confirmar resposta</button></div>`;
     const per = m.perQuestion * 1000;
     const draw = () => {
       if (reconcile(st)) { save(st); return viewExam(st); }
@@ -318,7 +318,9 @@
       const el = document.getElementById("tm"); if (!el) return stopLoop();
       el.textContent = fmt(left);
       el.className = "timer" + (left <= 10e3 ? " bad" : left <= 30e3 ? " warn" : "");
-      document.getElementById("tb").style.width = `${(left / per) * 100}%`;
+      const tb = document.getElementById("tb");
+      tb.style.width = `${(left / per) * 100}%`;
+      tb.className = left <= 10e3 ? "bad" : left <= 30e3 ? "warn" : "";
       const s = Math.ceil(left / 1000);
       if (s !== lastTickS && !document.hidden) { lastTickS = s; tick(s, left <= 10e3); }
     };
