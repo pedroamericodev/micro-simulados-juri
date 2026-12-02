@@ -205,12 +205,12 @@
           <h3>Fluxograma do raciocínio</h3>${flowHtml(q.flow)}
           <p class="dim"><b>Dispositivo:</b> ${esc(q.law)}${q.juris ? `<br><b>Jurisprudência:</b> ${esc(q.juris)}` : ""}<br><b>Revisar:</b> ${esc(q.review)}</p>` : `<p class="dim">Revisar: ${esc(q.review)}</p>`}
       </div>`).join("");
-    const src = full ? `<h2>Fontes</h2><div class="card"><p class="dim">Questões inéditas, elaboradas pelo autor no estilo de provas de concurso (VUNESP, FGV, magistratura e MP), sobre o texto legal e os precedentes abaixo. Nenhum enunciado foi copiado de prova real.</p><ul class="rules">${SRC.map((s) => `<li>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a>` : esc(s.label)}</li>`).join("")}</ul></div>` : "";
+    const src = full ? `<h2>Fontes</h2><div class="card"><p class="dim">Questões inéditas, elaboradas no estilo VUNESP para Escrevente do TJ-SP, sobre o texto legal e os precedentes abaixo. Nenhum enunciado foi copiado de prova real.</p><ul class="rules">${SRC.map((s) => `<li>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a>` : esc(s.label)}</li>`).join("")}</ul></div>` : "";
     return head + `<h2>Questões</h2>` + list + src;
   }
 
   // ---------- views ----------
-  const header = (right = "") => `<header class="top"><div class="brand">Micro-Simulados <span>· Júri (CPP 406–497)</span></div><div class="row">${right}<button class="ghost" data-act="theme" title="Tema">${document.documentElement.dataset.theme === "dark" ? "Claro" : "Escuro"}</button></div></header>`;
+  const header = (right = "") => `<header class="top"><div class="brand">Micro-Simulados <span>· Escrevente TJ-SP</span></div><div class="row">${right}<button class="ghost" data-act="theme" title="Tema">${document.documentElement.dataset.theme === "dark" ? "Claro" : "Escuro"}</button></div></header>`;
 
   function viewHost() {
     const hosted = store.get("ms:hosted", []);
@@ -301,7 +301,7 @@
     $app.innerHTML = header() + `
       <span class="pill">${role === "s" ? "Estudante" : "Convidado"}</span>
       <h1 style="margin-top:10px">Simulado ${m.name}</h1>
-      <p class="sub">Direito Processual Penal · Tribunal do Júri (CPP, arts. 406 a 497)</p>
+      <p class="sub">Escrevente Técnico Judiciário TJ-SP · Penal, Processo Penal, Processo Civil e Constitucional</p>
       <div class="grid g4m g4" style="margin:18px 0">
         <div class="card stat"><b>${m.level}/10</b><span>dificuldade</span></div>
         <div class="card stat"><b>${Q[t.m].length}</b><span>questões</span></div>
