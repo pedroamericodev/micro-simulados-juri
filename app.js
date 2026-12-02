@@ -202,7 +202,7 @@
         ${right ? "" : `<div class="ans right">Correta: <b>${LETTERS[q.correct]}</b>) ${esc(q.options[q.correct])}</div>`}
         ${full ? `
           <h3 style="margin-top:14px">Por que essa é a resposta</h3><p class="sub">${esc(q.explanation)}</p>
-          <h3>Fluxograma do raciocínio</h3>${flowHtml(q.flow)}
+          ${q.flow?.length ? `<h3>Fluxograma do raciocínio</h3>${flowHtml(q.flow)}` : ""}
           <p class="dim"><b>Dispositivo:</b> ${esc(q.law)}${q.juris ? `<br><b>Jurisprudência:</b> ${esc(q.juris)}` : ""}<br><b>Revisar:</b> ${esc(q.review)}</p>` : `<p class="dim">Revisar: ${esc(q.review)}</p>`}
       </div>`).join("");
     const src = full ? `<h2>Fontes</h2><div class="card"><p class="dim">Questões inéditas, elaboradas no estilo VUNESP para Escrevente do TJ-SP, sobre o texto legal e os precedentes abaixo. Nenhum enunciado foi copiado de prova real.</p><ul class="rules">${SRC.map((s) => `<li>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a>` : esc(s.label)}</li>`).join("")}</ul></div>` : "";
