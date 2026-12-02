@@ -5,7 +5,7 @@
   const M = window.MODELS, Q = window.QUESTIONS, SRC = window.SOURCES;
   const LETTERS = "ABCDE";
   // URL do Web App do Google Apps Script (apps-script/Code.gs). Vazio desliga o envio.
-  const RESULT_ENDPOINT = "";
+  const RESULT_ENDPOINT = "https://script.google.com/macros/s/AKfycby5eOLA1_HJaR3vS5ICyOgs-c8hvLBVgcogDMbyF3AQ5I7aFFARPlobyJ9DgHdLpwM/exec";
 
   // ---------- util ----------
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
