@@ -96,7 +96,42 @@
     st.events.push({ t, type: "back", q: st.away.q, dur, kind: st.away.kind });
     st.awayMs = (st.awayMs || 0) + dur; st.away = null;
   }
-  const save = (st) => { store.set(stKey(st.id), st); ping(); };
+  const save = (st) => { store.set(stKey(st.id), st); ping(); liveState(st); };
+
+  // ---------- ao vivo (aluno -> Apps Script -> espectador) ----------
+  // Mouse e cliques são relativos ao #app: x em fração da largura, y em px a partir do topo.
+  const live = { st: null, pick: -1, mouse: null, clicks: [], vw: 0, vh: 0, sy: 0 };
+  let liveTimer = null, liveLast = 0;
+  function liveState(st) { if (st.role === "s") { live.st = st; if (st.finished) live.pick = -1; liveFlush(true); } }
+  function liveFlush(now) {
+    if (!RESULT_ENDPOINT || !live.st) return;
+    const wait = now ? 0 : Math.max(0, 800 - (Date.now() - liveLast));
+    if (liveTimer) { if (!now) return; clearTimeout(liveTimer); }
+    liveTimer = setTimeout(() => {
+      liveTimer = null; liveLast = Date.now();
+      const body = JSON.stringify({ kind: "live", id: live.st.id, live: { ...live, t: Date.now(), clicks: live.clicks.slice(-12) } });
+      fetch(RESULT_ENDPOINT, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain" }, body }).catch(() => {});
+    }, wait);
+  }
+  function relPos(ev) {
+    // y relativo ao topo da prova (.examhead), que é a mesma âncora usada na tela do espectador.
+    const r = $app.getBoundingClientRect(), top = $app.querySelector(".examhead")?.getBoundingClientRect().top ?? r.top;
+    return { x: +((ev.clientX - r.left) / r.width).toFixed(4), y: Math.round(ev.clientY - top) };
+  }
+  document.addEventListener("pointermove", (ev) => {
+    if (!live.st || live.st.finished || !currentSession()) return;
+    live.mouse = relPos(ev); live.vw = innerWidth; live.vh = innerHeight; live.sy = Math.round(scrollY); liveFlush(false);
+  }, { passive: true });
+  document.addEventListener("pointerdown", (ev) => {
+    if (!live.st || live.st.finished || !currentSession()) return;
+    const el = ev.target.closest("[data-act]");
+    live.clicks.push({ ...relPos(ev), t: Date.now(), on: el ? el.dataset.act + (el.dataset.i ? ":" + LETTERS[+el.dataset.i] : "") : "" });
+    if (live.clicks.length > 30) live.clicks.splice(0, live.clicks.length - 30);
+    liveFlush(true);
+  }, true);
+  // Batimento: mantém o espectador com sinal mesmo sem mouse se mexendo.
+  setInterval(() => { if (live.st && !live.st.finished && currentSession()) liveFlush(true); }, 3000);
+  window.addEventListener("scroll", () => { if (live.st && currentSession()) { live.sy = Math.round(scrollY); liveFlush(false); } }, { passive: true });
 
   // ---------- relatório ----------
   function compute(st) {
@@ -121,6 +156,7 @@
   const evText = (e) => ({
     started: "Simulado iniciado.",
     answered: `Questão ${e.q + 1} respondida.`,
+    pick: `Questão ${e.q + 1}: marcou ${LETTERS[e.c]}.`,
     expired: `Questão ${e.q + 1} expirada (sem resposta).`,
     away: e.kind === "fullscreen" ? `Saiu da tela cheia (questão ${e.q + 1}).` : e.kind === "hidden" ? `Aba ficou oculta (questão ${e.q + 1}).` : `Janela perdeu o foco (questão ${e.q + 1}).`,
     back: `Foco recuperado após ${secs(e.dur)}.`,
@@ -216,7 +252,7 @@
           <p class="dim">Criada ${dt(h.created)} · ${h.exp ? `expira ${dt(h.exp)}` : "sem expiração"}</p>
           <label>Link de estudante (relatório completo com fluxogramas e fontes)</label>
           <div class="row"><div class="link">${esc(l.student)}</div><button data-act="copy" data-v="${esc(l.student)}">Copiar</button></div>
-          <label>Link de convidado (resultado resumido e gabarito)</label>
+          <label>Link de espectador (acompanha a prova ao vivo: tela, mouse e cliques; não responde)</label>
           <div class="row"><div class="link">${esc(l.guest)}</div><button data-act="copy" data-v="${esc(l.guest)}">Copiar</button></div>
           <div class="row" style="margin-top:10px">${st ? `<button data-act="watch" data-id="${h.id}">Acompanhar</button>` : ""}<button class="ghost danger" data-act="delhost" data-id="${h.id}">Excluir</button></div>
         </div>`;
@@ -282,7 +318,7 @@
           <li>O gabarito só aparece no final.</li>
         </ul>
         <h3 style="margin-top:12px">Monitoramento de foco</h3>
-        <p class="sub">A página registra quando deixa de estar em primeiro plano (aba oculta, janela sem foco, saída da tela cheia), com horário e duração. Não há câmera, captura de tela nem leitura de teclas ou de outros aplicativos. Os registros não alteram a nota nem encerram a prova.${RESULT_ENDPOINT ? " Ao terminar, o resultado (nome, respostas, tempos e registros de foco) é enviado automaticamente a quem criou o simulado." : ""}</p>
+        <p class="sub">A página registra quando deixa de estar em primeiro plano (aba oculta, janela sem foco, saída da tela cheia), com horário e duração. Não há câmera, captura de tela nem leitura de teclas ou de outros aplicativos. Os registros não alteram a nota nem encerram a prova.${RESULT_ENDPOINT ? " Durante a prova, quem criou o simulado acompanha ao vivo a questão, as alternativas marcadas, a posição do mouse e os cliques nesta página. Ao terminar, o resultado (nome, respostas, tempos e registros de foco) é enviado automaticamente." : ""}</p>
         ${t.n ? "" : `<label for="nm">Seu nome (opcional)</label><input id="nm" maxlength="60">`}
         ${t.n ? `<p class="dim">Participante: ${esc(t.n)}</p>` : ""}
         <div class="row" style="margin-top:14px"><button class="primary" data-act="start" data-tok="${esc(tok)}" data-role="${role}">Iniciar simulado</button>
@@ -294,25 +330,31 @@
   let loop = null, pending = -1, lastTickS = -1;
   function stopLoop() { clearInterval(loop); loop = null; }
 
-  function viewExam(st) {
-    stopLoop();
-    if (reconcile(st)) save(st);
-    if (st.finished) return viewDone(st);
+  function examHtml(st, pick, spectator) {
     const qs = Q[st.m], q = qs[st.idx], m = M[st.m];
-    pending = -1;
     const losses = st.events.filter((e) => e.type === "away").length;
-    $app.innerHTML = `
+    return `
       <div class="examhead">
         <div><div class="dim">Questão ${st.idx + 1} de ${qs.length} · ${m.name} ${m.level}/10</div></div>
         <div class="row"><span class="focusdot ${losses ? "on" : ""}" title="Perdas de foco registradas">Foco: ${losses}</span>
-        <button class="ghost" data-act="mute">${isMuted() ? "Som: off" : "Som: on"}</button></div>
+        ${spectator ? "" : `<button class="ghost" data-act="mute">${isMuted() ? "Som: off" : "Som: on"}</button>`}</div>
       </div>
       <div class="segs">${qs.map((_, i) => `<i class="${i < st.idx ? "done" : i === st.idx ? "cur" : ""}"></i>`).join("")}</div>
       <div class="row" style="justify-content:space-between;align-items:flex-end;margin-top:24px"><div><div class="tlabel">Tempo da questão</div><div class="timer" id="tm">--:--</div></div><span class="pill">${esc(q.topic)}</span></div>
       <div class="bar" style="margin-top:12px;height:2px"><i id="tb" style="width:100%"></i></div>
       <p class="stem">${esc(q.stem)}</p>
-      <div>${q.options.map((o, i) => `<button class="opt" data-act="pick" data-i="${i}"><span class="k">${LETTERS[i]}</span><span>${esc(o)}</span></button>`).join("")}</div>
-      <div class="row" style="justify-content:space-between;margin-top:12px"><span class="dim">Sem volta: ao confirmar, a próxima questão abre na hora.</span><button class="primary" style="height:44px;padding:0 20px" id="confirm" data-act="confirm" disabled>Confirmar resposta</button></div>`;
+      <div>${q.options.map((o, i) => `<button class="opt ${i === pick ? "sel" : ""}" ${spectator ? "" : `data-act="pick"`} data-i="${i}"><span class="k">${LETTERS[i]}</span><span>${esc(o)}</span></button>`).join("")}</div>
+      <div class="row" style="justify-content:space-between;margin-top:12px"><span class="dim">Sem volta: ao confirmar, a próxima questão abre na hora.</span><button class="primary" style="height:44px;padding:0 20px" id="confirm" ${spectator ? "" : `data-act="confirm"`} ${pick < 0 ? "disabled" : ""}>Confirmar resposta</button></div>`;
+  }
+
+  function viewExam(st) {
+    stopLoop();
+    if (reconcile(st)) save(st);
+    if (st.finished) return viewDone(st);
+    if (st.role === "s" && live.st?.id !== st.id) liveState(st); // reabriu a aba: volta a transmitir
+    const m = M[st.m];
+    pending = -1;
+    $app.innerHTML = examHtml(st, -1);
     const per = m.perQuestion * 1000;
     const draw = () => {
       if (reconcile(st)) { save(st); return viewExam(st); }
@@ -360,7 +402,7 @@
 
   // ---------- foco ----------
   function currentSession() {
-    const m = location.hash.match(/^#\/[sg]\/(.+)$/); if (!m) return null;
+    const m = location.hash.match(/^#\/s\/(.+)$/); if (!m) return null;
     const t = parseTok(m[1]); if (!t) return null;
     const st = store.get(stKey(t.id)); return st && !st.finished ? st : null;
   }
@@ -428,7 +470,10 @@
     if (act === "pick") {
       pending = +b.dataset.i;
       document.querySelectorAll(".opt").forEach((o) => o.classList.toggle("sel", o === b));
-      document.getElementById("confirm").disabled = false; return;
+      document.getElementById("confirm").disabled = false;
+      const st = currentSession();
+      if (st) { st.events.push({ t: Date.now(), type: "pick", q: st.idx, c: pending }); live.pick = pending; save(st); }
+      return;
     }
     if (act === "confirm") {
       const st = currentSession(); if (!st || pending < 0) return;
@@ -438,7 +483,7 @@
       const now = Date.now();
       st.answers[st.idx] = { c: pending, t: now - st.qStart, expired: false };
       st.events.push({ t: now, type: "answered", q: st.idx });
-      st.idx++; st.qStart = now;
+      st.idx++; st.qStart = now; live.pick = -1;
       if (st.idx >= Q[st.m].length) { finish(st, now); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); }
       save(st); return viewExam(st);
     }
@@ -460,12 +505,85 @@
     $app.querySelector('[data-act="saveres"]')?.addEventListener("click", () => importResult(r));
   }
 
+  // ---------- espectador (link /g/) ----------
+  // Lê o estado ao vivo do Apps Script a cada segundo. Não responde nem altera nada.
+  let spec = null;
+  function stopSpec() { if (spec) { clearInterval(spec.poll); clearInterval(spec.tick); spec = null; } }
+  function viewSpectate(tok) {
+    stopSpec();
+    const t = parseTok(tok);
+    if (!t) return ($app.innerHTML = header() + `<div class="card"><h1>Link inválido</h1></div>`);
+    if (!RESULT_ENDPOINT) return ($app.innerHTML = header() + `<div class="card"><h1>Acompanhamento desligado</h1><p class="sub">O endpoint ao vivo ainda não foi configurado.</p></div>`);
+    spec = { t, data: null, recv: 0, offset: 0, key: "" };
+    $app.style.position = "relative";
+    $app.innerHTML = header() + `<div class="card"><h1>Aguardando ${esc(t.n || "o participante")}</h1><p class="sub">${M[t.m].name} · a tela atualiza sozinha quando a prova começar.</p></div>`;
+    const pull = async () => {
+      try {
+        const r = await fetch(`${RESULT_ENDPOINT}?id=${t.id}&_=${Date.now()}`);
+        const d = await r.json();
+        if (!spec || !d || !d.st) return;
+        // Só dado novo ajusta relógio e sinal; o mesmo pacote relido não diz nada sobre o agora.
+        if (d.t !== spec.data?.t) { spec.recv = Date.now(); spec.offset = Date.now() - d.t; }
+        spec.data = d;
+        drawSpec();
+      } catch {}
+    };
+    pull(); spec.poll = setInterval(pull, 1000); spec.tick = setInterval(drawSpecLive, 250);
+  }
+  function specPick(st) {
+    for (let i = st.events.length - 1; i >= 0; i--) {
+      const e = st.events[i];
+      if (e.q !== st.idx) continue;
+      if (e.type === "pick") return e.c;
+      if (e.type === "answered" || e.type === "expired") return -1;
+    }
+    return -1;
+  }
+  function drawSpec() {
+    const { data: d, t } = spec, st = d.st;
+    const pick = st.finished ? -1 : specPick(st);
+    const key = `${st.idx}|${st.events.length}|${st.finished}|${pick}`;
+    if (key !== spec.key) {
+      spec.key = key;
+      const status = `<div class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><div><b>${esc(st.n || t.n || "Participante")}</b> <span class="dim">· ${st.finished ? "finalizou" : "ao vivo"}</span></div><span class="pill" id="sig">-</span></div>
+        <p class="dim" style="margin:6px 0 0">Tela dela: <span id="vp">-</span> · último clique: <span id="lc">-</span></p></div>`;
+      const body = st.finished ? reportHtml(st, { full: true, integrity: true }) : `<div style="pointer-events:none">${examHtml(st, pick, true)}</div><h3 style="margin-top:24px">Timeline</h3>${timeline(st)}`;
+      $app.innerHTML = header(`<span class="pill">Espectador</span>`) + status + body + `<div id="cur" style="position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#f43f5e;box-shadow:0 0 0 3px rgba(244,63,94,.35);pointer-events:none;display:none;transition:left .15s linear,top .15s linear;z-index:5"></div>`;
+    }
+    const r = $app.getBoundingClientRect(), cur = document.getElementById("cur");
+    const ar = $app.getBoundingClientRect(), off = $app.querySelector(".examhead")?.getBoundingClientRect().top - ar.top || 0;
+    if (d.mouse && !st.finished) { cur.style.display = "block"; cur.style.left = `${d.mouse.x * r.width}px`; cur.style.top = `${d.mouse.y + off}px`; }
+    else cur.style.display = "none";
+    document.querySelectorAll(".clk").forEach((n) => n.remove());
+    (d.clicks || []).filter((c) => d.t - c.t < 3000 && !st.finished).forEach((c) => {
+      const n = document.createElement("div"); n.className = "clk";
+      n.style.cssText = `position:absolute;left:${c.x * r.width}px;top:${c.y + off}px;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:2px solid #f43f5e;pointer-events:none;z-index:4`;
+      $app.appendChild(n);
+    });
+    const lc = d.clicks?.at(-1);
+    document.getElementById("lc").textContent = lc ? `${clock(lc.t)}${lc.on ? ` (${lc.on})` : ""}` : "-";
+    document.getElementById("vp").textContent = d.vw ? `${d.vw}×${d.vh}, rolagem ${d.sy}px` : "-";
+    drawSpecLive();
+  }
+  function drawSpecLive() {
+    if (!spec?.data) return;
+    const st = spec.data.st, sig = document.getElementById("sig");
+    const lag = Math.round((Date.now() - spec.recv) / 1000);
+    if (sig) sig.textContent = st.finished ? "finalizado" : lag > 8 ? `sem sinal há ${lag}s` : "conectado";
+    if (st.finished) return;
+    const per = M[st.m].perQuestion * 1000, left = st.qStart + per - (Date.now() - spec.offset);
+    const el = document.getElementById("tm"), tb = document.getElementById("tb");
+    if (el) { el.textContent = fmt(left); el.className = "timer" + (left <= 10e3 ? " bad" : left <= 30e3 ? " warn" : ""); }
+    if (tb) tb.style.width = `${Math.max(0, left / per) * 100}%`;
+  }
+
   // ---------- rotas ----------
   function route() {
-    stopLoop();
+    stopLoop(); stopSpec(); $app.style.position = "";
     const h = location.hash;
     let m;
-    if ((m = h.match(/^#\/([sg])\/(.+)$/))) return viewIntro(m[2], m[1]);
+    if ((m = h.match(/^#\/g\/(.+)$/))) return viewSpectate(m[1]);
+    if ((m = h.match(/^#\/s\/(.+)$/))) return viewIntro(m[1], "s");
     if ((m = h.match(/^#\/r\/(.+)$/))) return viewResult(m[1]);
     if ((m = h.match(/^#\/w\/(.+)$/))) return viewWatch(m[1]);
     return viewHost();
