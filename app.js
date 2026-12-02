@@ -301,7 +301,7 @@
     $app.innerHTML = header() + `
       <span class="pill">${role === "s" ? "Estudante" : "Convidado"}</span>
       <h1 style="margin-top:10px">Simulado ${m.name}</h1>
-      <p class="sub">Escrevente Técnico Judiciário TJ-SP · Penal, Processo Penal, Processo Civil e Constitucional</p>
+      <p class="sub">Escrevente Técnico Judiciário TJ-SP · Português, Informática, Penal, Processo Penal, Processo Civil e Constitucional</p>
       <div class="grid g4m g4" style="margin:18px 0">
         <div class="card stat"><b>${m.level}/10</b><span>dificuldade</span></div>
         <div class="card stat"><b>${Q[t.m].length}</b><span>questões</span></div>

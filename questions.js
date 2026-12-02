@@ -1,5 +1,5 @@
 // Banco de questões: Escrevente Técnico Judiciário TJ-SP (estilo VUNESP).
-// Matérias: Direito Penal, Processual Penal, Processual Civil e Constitucional.
+// Matérias: Português, Informática, Direito Penal, Processual Penal, Processual Civil e Constitucional.
 // Questões inéditas, elaboradas sobre o texto legal listado em SOURCES.
 
 window.MODELS = {
@@ -52,7 +52,17 @@ window.QUESTIONS = {
        "será obrigatoriamente decretada sua prisão preventiva.",
        "o juiz nomeará defensor e o processo seguirá normalmente."],
       1, "Art. 366: suspendem-se o processo e o prazo prescricional, podendo o juiz determinar a produção antecipada de provas urgentes e, se for o caso, decretar a preventiva (art. 312). A prisão não é automática.",
-      "CPP, art. 366.", "Efeitos da citação por edital sem comparecimento.")
+      "CPP, art. 366.", "Efeitos da citação por edital sem comparecimento."),
+    q("Português · Crase",
+      "Assinale a alternativa que preenche corretamente a lacuna: \"O escrevente referiu-se ___ partes que aguardavam atendimento.\"",
+      ["a", "à", "às", "as", "há"],
+      2, "Referir-se exige a preposição a; partes é feminino plural com artigo as. A + as = às. \"Há\" é verbo haver.",
+      "Norma-padrão: regência de referir-se e fusão a + as.", "Crase antes de palavra feminina plural determinada."),
+    q("Informática · Excel (função SOMA)",
+      "Em uma planilha do Microsoft Excel, as células A1, A2 e A3 contêm, respectivamente, 2, 3 e 5. A fórmula =SOMA(A1:A3)/A1 resulta em:",
+      ["5", "10", "2", "6", "8"],
+      0, "SOMA(A1:A3) = 10. Dividido por A1 (2) = 5. Funções são calculadas antes da divisão que está fora delas.",
+      "Microsoft Excel: função SOMA e intervalos.", "Intervalos com dois-pontos e ordem de cálculo.")
   ],
   "muito": [
     q("Processo Civil · Contagem de prazos (arts. 219 e 224)",
@@ -91,7 +101,21 @@ window.QUESTIONS = {
       "Retardar ou deixar de praticar, indevidamente, ato de ofício, ou praticá-lo contra disposição expressa de lei, para satisfazer interesse ou sentimento pessoal, configura:",
       ["corrupção passiva privilegiada.", "prevaricação.", "condescendência criminosa.", "concussão.", "advocacia administrativa."],
       1, "Art. 319, prevaricação. A corrupção passiva privilegiada (art. 317, § 2º) ocorre cedendo a pedido ou influência de outrem; a condescendência (art. 320) é deixar de responsabilizar subordinado por indulgência.",
-      "CP, arts. 317, § 2º, 319 e 320.", "Diferenciar prevaricação, corrupção privilegiada e condescendência.")
+      "CP, arts. 317, § 2º, 319 e 320.", "Diferenciar prevaricação, corrupção privilegiada e condescendência."),
+    q("Português · Concordância verbal",
+      "Assinale a alternativa em que a concordância verbal está de acordo com a norma-padrão:",
+      ["Fazem dois anos que ela estuda para o concurso.",
+       "Haviam muitos processos aguardando despacho.",
+       "Faz dois anos que ela estuda para o concurso.",
+       "Existe muitas dúvidas sobre o edital.",
+       "Devem haver soluções para o atraso."],
+      2, "Fazer indicando tempo decorrido e haver no sentido de existir são impessoais: ficam no singular, e o auxiliar acompanha (\"deve haver\"). Existir é pessoal: \"existem muitas dúvidas\".",
+      "Norma-padrão: verbos impessoais haver e fazer.", "Verbos impessoais e locuções com haver."),
+    q("Informática · Atalhos do Word",
+      "No Microsoft Word, em português, o atalho de teclado para aplicar negrito ao texto selecionado é:",
+      ["Ctrl + B", "Ctrl + N", "Ctrl + S", "Ctrl + G", "Ctrl + I"],
+      1, "No Word em português: Ctrl+N negrito, Ctrl+I itálico, Ctrl+S sublinhado, Ctrl+B salvar. Ctrl+B é negrito só na versão em inglês.",
+      "Microsoft Word (pt-BR): atalhos de formatação.", "Atalhos do Word em português x inglês.")
   ],
   "extremo": [
     q("Processo Penal · Absolvição sumária no procedimento comum (art. 397)",
@@ -138,7 +162,25 @@ window.QUESTIONS = {
        "no início, para permitir a autodefesa.",
        "em audiência separada, após as alegações finais."],
       2, "Art. 400: ofendido, testemunhas de acusação, testemunhas de defesa (ressalvado o art. 222), esclarecimentos dos peritos, acareações, reconhecimento de pessoas e coisas e, por fim, interrogatório.",
-      "CPP, art. 400.", "Ordem dos atos na audiência do procedimento ordinário.")
+      "CPP, art. 400.", "Ordem dos atos na audiência do procedimento ordinário."),
+    q("Português · Regência verbal",
+      "Assinale a alternativa em que a regência verbal está de acordo com a norma-padrão:",
+      ["Prefiro estudar do que trabalhar.",
+       "Os servidores devem obedecer o regulamento.",
+       "Os candidatos assistiram ao vídeo sobre o concurso.",
+       "Ela aspira o cargo de escrevente desde 2020.",
+       "Esqueci-me o nome do processo."],
+      2, "Assistir (ver) é transitivo indireto: assistir a. Preferir: prefiro X a Y. Obedecer a. Aspirar (desejar) a. Esquecer-se de.",
+      "Norma-padrão: regência de assistir, preferir, obedecer, aspirar e esquecer.", "Verbos de regência mais cobrados pela VUNESP."),
+    q("Informática · Correio eletrônico (Cco)",
+      "Ao enviar uma mensagem de e-mail com destinatários nos campos Para, Cc e Cco, é correto afirmar que:",
+      ["os destinatários em Cco veem quem está em Cc, mas não quem está em Para.",
+       "os destinatários em Cco não são visíveis aos demais destinatários.",
+       "os destinatários em Cc não recebem anexos.",
+       "o campo Cco só pode conter um endereço.",
+       "quem está em Para vê todos os endereços, inclusive os de Cco."],
+      1, "Cco (cópia carbono oculta) envia a mensagem sem revelar esses endereços aos outros destinatários. Cc é cópia visível. Anexos vão para todos.",
+      "Correio eletrônico: campos Para, Cc e Cco.", "Diferença entre Cc e Cco.")
   ]
 };
 
