@@ -4,6 +4,8 @@
   const $app = document.getElementById("app");
   const M = window.MODELS, Q = window.QUESTIONS, SRC = window.SOURCES;
   const LETTERS = "ABCDE";
+  // URL do Web App do Google Apps Script (apps-script/Code.gs). Vazio desliga o envio.
+  const RESULT_ENDPOINT = "";
 
   // ---------- util ----------
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -280,7 +282,7 @@
           <li>O gabarito só aparece no final.</li>
         </ul>
         <h3 style="margin-top:12px">Monitoramento de foco</h3>
-        <p class="sub">A página registra quando deixa de estar em primeiro plano (aba oculta, janela sem foco, saída da tela cheia), com horário e duração. Não há câmera, captura de tela nem leitura de teclas ou de outros aplicativos. Os registros não alteram a nota nem encerram a prova.</p>
+        <p class="sub">A página registra quando deixa de estar em primeiro plano (aba oculta, janela sem foco, saída da tela cheia), com horário e duração. Não há câmera, captura de tela nem leitura de teclas ou de outros aplicativos. Os registros não alteram a nota nem encerram a prova.${RESULT_ENDPOINT ? " Ao terminar, o resultado (nome, respostas, tempos e registros de foco) é enviado automaticamente a quem criou o simulado." : ""}</p>
         ${t.n ? "" : `<label for="nm">Seu nome (opcional)</label><input id="nm" maxlength="60">`}
         ${t.n ? `<p class="dim">Participante: ${esc(t.n)}</p>` : ""}
         <div class="row" style="margin-top:14px"><button class="primary" data-act="start" data-tok="${esc(tok)}" data-role="${role}">Iniciar simulado</button>
@@ -332,10 +334,28 @@
     const full = st.role === "s";
     const code = b64e({ id: st.id, m: st.m, n: st.n, startedAt: st.startedAt, finished: st.finished, answers: st.answers, events: st.events, awayMs: st.awayMs || 0 });
     const resLink = `${base()}#/r/${code}`;
+    sendResult(st, resLink);
     $app.innerHTML = header() + `
       <div class="card"><h3>Envie seu resultado</h3><p class="dim">Mande este link para quem criou a sessão.</p>
       <div class="row"><div class="link">${esc(resLink.slice(0, 90))}…</div><button class="primary" data-act="copy" data-v="${esc(resLink)}">Copiar link de resultado</button></div></div>
       ${reportHtml(st, { full, integrity: false })}`;
+  }
+
+  // Envia o resultado uma vez por sessão. text/plain evita preflight de CORS; no-cors porque a resposta não é lida.
+  function sendResult(st, resLink) {
+    if (!RESULT_ENDPOINT || st.sent) return;
+    const r = compute(st);
+    const body = JSON.stringify({
+      id: st.id, nome: st.n || "", modelo: M[st.m].name, role: st.role,
+      inicio: new Date(st.startedAt).toISOString(), fim: new Date(st.finished).toISOString(),
+      acertos: r.right, erros: r.wrong, brancos: r.blank, pct: r.pct, tempoTotalS: Math.round(r.totalMs / 1000),
+      perdasFoco: r.losses, foraS: Math.round(r.awayMs / 1000),
+      respostas: r.rows.map(({ a }) => (a.c < 0 ? "-" : LETTERS[a.c])).join(""),
+      link: resLink,
+    });
+    fetch(RESULT_ENDPOINT, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body })
+      .then(() => { st.sent = Date.now(); store.set(stKey(st.id), st); })
+      .catch(() => {});
   }
 
   // ---------- foco ----------
